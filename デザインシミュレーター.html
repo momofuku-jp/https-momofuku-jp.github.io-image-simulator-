@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写真入り名入れ シミュレーター</title>
+<style>
+  body {
+    font-family: sans-serif;
+    background: #f7f7f7;
+    margin: 0;
+    padding: 16px;
+    text-align: center;
+  }
+  h1 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+  canvas {
+    background: #fff;
+    border-radius: 12px;
+    touch-action: none;
+  }
+  .controls {
+    margin-top: 12px;
+  }
+  input[type="range"] {
+    width: 200px;
+  }
+  .note {
+    font-size: 12px;
+    color: #555;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  button {
+    margin-top: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+    border: none;
+    border-radius: 6px;
+    background: #333;
+    color: #fff;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>仕上がりイメージ確認</h1>
+
+<canvas id="canvas" width="300" height="300"></canvas>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/*"><br><br>
+  拡大・縮小<br>
+  <input type="range" id="scale" min="0.5" max="2.5" step="0.01" value="1">
+</div>
+
+<button id="export">完成イメージを確認</button>
+
+<div class="note">
+  ※本シミュレーターは仕上がりイメージ確認用です。<br>
+  ※写真データは外部サーバーへ送信・保存されません。<br>
+  ※実際の商品は、元写真をもとに最適な調整を行い製作いたします。
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let img = new Image();
+let imgX = canvas.width / 2;
+let imgY = canvas.height / 2;
+let scale = 1;
+let dragging = false;
+let startX, startY;
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 丸マスク
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(150, 150, 120, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+
+  if (img.src) {
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, imgX - w / 2, imgY - h / 2, w, h);
+  }
+
+  ctx.restore();
+
+  // 枠線
+  ctx.beginPath();
+  ctx.arc(150, 150, 120, 0, Math.PI * 2);
+  ctx.strokeStyle = "#999";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+draw();
+
+// 画像アップロード
+document.getElementById("upload").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    img.onload = draw;
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// 拡大縮小
+document.getElementById("scale").addEventListener("input", e => {
+  scale = e.target.value;
+  draw();
+});
+
+// ドラッグ操作
+canvas.addEventListener("pointerdown", e => {
+  dragging = true;
+  startX = e.clientX;
+  startY = e.clientY;
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  imgX += e.clientX - startX;
+  imgY += e.clientY - startY;
+  startX = e.clientX;
+  startY = e.clientY;
+  draw();
+});
+
+canvas.addEventListener("pointerup", () => dragging = false);
+canvas.addEventListener("pointerleave", () => dragging = false);
+
+// 確認用画像生成
+document.getElementById("export").addEventListener("click", () => {
+  const dataUrl = canvas.toDataURL("image/png");
+  const win = window.open();
+  win.document.write(`<img src="${dataUrl}" style="width:100%"><p>※この画面を保存してください</p>`);
+});
+</script>
+
+</body>
+</html>
